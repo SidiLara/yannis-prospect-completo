@@ -1,0 +1,118 @@
+const express = require('express');
+const http = require('http');
+const { Server } = require("socket.io");
+const cors = require('cors');
+const WhatsAppClient = require('./services/whatsapp');
+
+const app = express();
+const server = http.createServer(app);
+
+// Cors configuration for frontend
+app.use(cors({
+    origin: "http://localhost:3000",
+    methods: ["GET", "POST"]
+}));
+
+const io = new Server(server, {
+    cors: {
+        origin: "http://localhost:3000",
+        methods: ["GET", "POST"]
+    }
+});
+
+// Initialize WhatsApp Client Service
+const whatsapp = new WhatsAppClient(io);
+
+io.on('connection', (socket) => {
+    console.log('Frontend connected:', socket.id);
+
+    // Send current status immediately on connection
+    const currentStatus = whatsapp.getStatus();
+    console.log(`Sending initial status to ${socket.id}: ${currentStatus.status}`);
+    socket.emit('status', currentStatus.status);
+    if (currentStatus.qrCode) {
+        socket.emit('qr', currentStatus.qrCode);
+    }
+
+    // Allow frontend to explicitly request status
+    socket.on('request_status', () => {
+        const s = whatsapp.getStatus();
+        console.log(`Status requested by ${socket.id}. Sending: ${s.status}`);
+        socket.emit('status', s.status);
+        if (s.qrCode) socket.emit('qr', s.qrCode);
+    });
+
+    socket.on('disconnect', () => {
+        console.log('Frontend disconnected:', socket.id);
+    });
+
+    // Handle Mass Send Request
+    socket.on('send_mass', async (data) => {
+        // data: { numbers: string[], message: string, minDelay: number, maxDelay: number }
+        console.log('Received mass send request:', data);
+        whatsapp.queueMessages(data);
+    });
+
+    // Handle Chat Requests
+    socket.on('request_chats', async () => {
+        const chats = await whatsapp.getChats();
+        socket.emit('chats_list', chats);
+    });
+
+    socket.on('request_messages', async ({ chatId }) => {
+        const messages = await whatsapp.getMessages(chatId);
+        socket.emit('messages_list', { chatId, messages });
+    });
+
+    socket.on('request_media', async ({ msgId }) => {
+        const media = await whatsapp.getMessageMedia(msgId);
+        socket.emit('media_response', { msgId, media });
+    });
+
+    socket.on('send_message', async ({ chatId, message }) => {
+        console.log(`Sending message to ${chatId}: ${message}`);
+        const result = await whatsapp.sendMessage(chatId, message);
+        // After sending, refresh messages for this chat
+        if (result.success) {
+            const messages = await whatsapp.getMessages(chatId);
+            socket.emit('messages_list', { chatId, messages });
+            // Also refresh chat list to show updated last message
+            const chats = await whatsapp.getChats();
+            socket.emit('chats_list', chats);
+        }
+    });
+
+    socket.on('send_voice', async ({ chatId, audio }) => {
+        console.log(`Received send_voice request for chatId: ${chatId}, audio length: ${audio ? audio.length : 0}`);
+        const result = await whatsapp.sendVoiceMessage(chatId, audio);
+        if (result.success) {
+            const messages = await whatsapp.getMessages(chatId);
+            io.emit('messages_list', { chatId, messages });
+            const chats = await whatsapp.getChats();
+            io.emit('chats_list', chats);
+        }
+    });
+
+    socket.on('send_media', async ({ chatId, file, caption }) => {
+        console.log(`Received send_media request for chatId: ${chatId}, file: ${file.name}`);
+        const result = await whatsapp.sendMediaMessage(chatId, file, caption);
+        if (result.success) {
+            const messages = await whatsapp.getMessages(chatId);
+            io.emit('messages_list', { chatId, messages });
+            const chats = await whatsapp.getChats();
+            io.emit('chats_list', chats);
+        }
+    });
+
+    socket.on('restart_client', async () => {
+        console.log('Restart requested by frontend');
+        await whatsapp.restart();
+    });
+});
+
+whatsapp.initialize();
+
+const PORT = 3001;
+server.listen(PORT, () => {
+    console.log(`Backend running on http://localhost:${PORT}`);
+});

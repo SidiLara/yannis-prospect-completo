@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
-import { Send, Paperclip, Mic } from "lucide-react";
+import { Send, Paperclip, Mic, Calendar as CalendarIcon } from "lucide-react";
+import { ModalAgendamento } from "../Agenda/ModalAgendamento";
 import { cn } from "@/lib/utils";
 import { Socket } from "socket.io-client";
 
@@ -15,6 +16,7 @@ export function InputChat({ aoEnviar, chatId, socket }: InputChatProps) {
     const [gravando, setGravando] = useState(false);
     const mediaRecorderRef = useRef<MediaRecorder | null>(null);
     const audioChunksRef = useRef<Blob[]>([]);
+    const [modalAgendamentoAberto, setModalAgendamentoAberto] = useState(false);
 
     const lidarSelecaoArquivo = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
@@ -120,6 +122,14 @@ export function InputChat({ aoEnviar, chatId, socket }: InputChatProps) {
                 <Paperclip className="w-6 h-6" />
             </div>
 
+            <div
+                className="p-2 text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 cursor-pointer transition-colors"
+                onClick={() => setModalAgendamentoAberto(true)}
+                title="Novo Agendamento"
+            >
+                <CalendarIcon className="w-6 h-6" />
+            </div>
+
             <div className="flex-1 bg-[#f0f2f5] dark:bg-slate-900 rounded-xl flex items-center px-4 py-1.5 shadow-sm border border-transparent focus-within:border-green-500 transition-all">
                 {gravando ? (
                     <div className="flex flex-1 items-center gap-3 text-red-500 font-semibold animate-pulse">
@@ -159,6 +169,11 @@ export function InputChat({ aoEnviar, chatId, socket }: InputChatProps) {
                     </button>
                 )}
             </div>
+            <ModalAgendamento
+                aberto={modalAgendamentoAberto}
+                aoFechar={() => setModalAgendamentoAberto(false)}
+                contatoId={chatId}
+            />
         </div>
     );
 }

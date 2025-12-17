@@ -3,6 +3,7 @@ const http = require('http');
 const { Server } = require("socket.io");
 const cors = require('cors');
 const ServicoWhatsApp = require('./services/whatsapp');
+const AgendamentoService = require('./services/agendamento');
 
 const app = express();
 const server = http.createServer(app);
@@ -119,6 +120,48 @@ io.on('connection', (socket) => {
     socket.on('restart_client', async () => {
         console.log('Restart requested by frontend');
         await whatsapp.restart();
+    });
+
+    // --- Agendamento / Calendário ---
+
+    // Listar todos ao conectar ou solicitar
+    socket.on('request_schedules', async () => {
+        try {
+            const agendamentos = await AgendamentoService.listar();
+            socket.emit('schedules_list', agendamentos);
+        } catch (e) {
+            console.error('Error listing schedules:', e);
+        }
+    });
+
+    socket.on('schedule_create', async (dados) => {
+        console.log('Creating schedule:', dados);
+        try {
+            const novo = await AgendamentoService.criar(dados);
+            io.emit('schedule_created', novo); // Broadcast para todos
+        } catch (e) {
+            console.error('Error creating schedule:', e);
+        }
+    });
+
+    socket.on('schedule_update', async ({ id, ...dados }) => {
+        console.log(`Updating schedule ${id}:`, dados);
+        try {
+            const atualizado = await AgendamentoService.atualizar(id, dados);
+            io.emit('schedule_updated', atualizado);
+        } catch (e) {
+            console.error('Error updating schedule:', e);
+        }
+    });
+
+    socket.on('schedule_delete', async (id) => {
+        console.log(`Deleting schedule ${id}`);
+        try {
+            await AgendamentoService.deletar(id);
+            io.emit('schedule_deleted', id);
+        } catch (e) {
+            console.error('Error deleting schedule:', e);
+        }
     });
 });
 

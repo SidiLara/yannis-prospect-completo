@@ -94,10 +94,10 @@ export function BolhaMensagem({ msg, socket }: { msg: Mensagem, socket: Socket }
         >
             <div
                 className={cn(
-                    "max-w-[70%] p-2 rounded-lg relative shadow-sm text-sm break-words",
+                    "max-w-[85%] md:max-w-[70%] p-2 rounded-lg relative shadow-sm text-sm break-words",
                     msg.fromMe
-                        ? "bg-[#d9fdd3] dark:bg-[#005c4b] rounded-tr-none"
-                        : "bg-white dark:bg-[#202c33] rounded-tl-none",
+                        ? "bg-[#d9fdd3] dark:bg-[#005c4b] rounded-tr-none mr-2"
+                        : "bg-white dark:bg-[#202c33] rounded-tl-none ml-2",
                 )}
                 style={{
                     boxShadow: '0 1px 0.5px rgba(0,0,0,0.13)'

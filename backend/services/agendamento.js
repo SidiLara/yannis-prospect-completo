@@ -1,9 +1,9 @@
 const db = require('./database');
 
 class AgendamentoService {
-    static criar({ titulo, descricao, data_inicio, data_fim, contato_id }) {
+    static criar({ titulo, descricao, data_inicio, contato_id }) {
         return new Promise((resolve, reject) => {
-            const sql = `INSERT INTO agendamentos (titulo, descricao, data_inicio, data_fim, contato_id) VALUES (?, ?, ?, ?, ?)`;
+            const sql = `INSERT INTO agendamentos (titulo, descricao, data_inicio, contato_id) VALUES (?, ?, ?, ?)`;
             db.run(sql, [titulo, descricao, data_inicio, data_fim, contato_id], function (err) {
                 if (err) {
                     console.error('Erro ao criar agendamento:', err.message);

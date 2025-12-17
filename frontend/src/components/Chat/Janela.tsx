@@ -11,9 +11,10 @@ interface JanelaChatProps {
     aoAtualizar: () => void;
     aoEnviar: (texto: string) => void;
     socket: Socket;
+    aoVoltar?: () => void;
 }
 
-export function JanelaChat({ idChat, nomeChat, mensagens, aoAtualizar, aoEnviar, socket }: JanelaChatProps) {
+export function JanelaChat({ idChat, nomeChat, mensagens, aoAtualizar, aoEnviar, socket, aoVoltar }: JanelaChatProps) {
     return (
         <div className="flex flex-col h-full bg-[#efeae2] dark:bg-[#0b141a] transition-colors duration-300 relative">
             <div
@@ -25,7 +26,7 @@ export function JanelaChat({ idChat, nomeChat, mensagens, aoAtualizar, aoEnviar,
                 }}
             />
 
-            <CabecalhoChat nomeChat={nomeChat} />
+            <CabecalhoChat nomeChat={nomeChat} aoVoltar={aoVoltar} />
 
             <ListaMensagens mensagens={mensagens} socket={socket} />
 

@@ -13,13 +13,14 @@ import { ModalImportacao } from "@/components/Campanha/ModalImportacao";
 import { FormularioCampanha } from "@/components/Campanha/Formulario";
 import { ProgressoCampanha } from "@/components/Campanha/Progresso";
 import { ModalConfirmacao } from "@/components/Interface/ModalConfirmacao";
+import { Calendario } from "@/components/Agenda/Calendario";
 
 // Hooks
 import { useConexaoSocketComUI } from "@/hooks/useConexaoSocket";
 import { useGerenciadorChats } from "@/hooks/useGerenciadorChats";
 import { useGerenciadorCampanha } from "@/hooks/useGerenciadorCampanha";
 
-type ModoVisao = 'DASHBOARD' | 'CHATS';
+type ModoVisao = 'DASHBOARD' | 'CHATS' | 'AGENDA';
 
 export default function Home() {
   const [modoVisao, setModoVisao] = useState<ModoVisao>('DASHBOARD');
@@ -36,14 +37,20 @@ export default function Home() {
   const estaCompleto = campanha.progresso.enviadas + campanha.progresso.falhas >= campanha.progresso.total && campanha.progresso.total > 0;
 
   return (
-    <div className="flex h-screen w-full bg-background overflow-hidden font-sans">
-      <BarraLateral
-        vistaAtiva={modoVisao}
-        setVistaAtiva={setModoVisao}
-        aoReiniciar={solicitarReinicio}
-      />
+    <div className="flex h-[100dvh] w-full bg-background overflow-hidden font-sans">
+      <div className={cn(
+        "z-30",
+        // No mobile: esconde a barra se estiver na visão de chat com um chat aberto
+        (modoVisao === 'CHATS' && idChatAtivo) ? "hidden md:block" : "block"
+      )}>
+        <BarraLateral
+          vistaAtiva={modoVisao}
+          setVistaAtiva={setModoVisao}
+          aoReiniciar={solicitarReinicio}
+        />
+      </div>
 
-      {modoVisao === 'DASHBOARD' ? (
+      {modoVisao === 'DASHBOARD' && (
         <div className="flex-1 flex overflow-hidden bg-slate-50 dark:bg-slate-950">
           <div className="flex-1 flex flex-col min-w-[320px] max-w-5xl mx-auto w-full">
             {/* Header */}
@@ -136,9 +143,24 @@ export default function Home() {
 
           <LogsAtividade logs={campanha.logs} />
         </div>
-      ) : (
+      )}
+
+      {modoVisao === 'AGENDA' && (
+        <Calendario
+          chats={chats}
+          aoIrParaConversa={(chatId) => {
+            selecionarChat(chatId);
+            setModoVisao('CHATS');
+          }}
+        />
+      )}
+
+      {modoVisao === 'CHATS' && (
         <div className="flex-1 flex overflow-hidden">
-          <div className="w-80 border-r border-border bg-background flex flex-col">
+          <div className={cn(
+            "w-full md:w-80 border-r border-border bg-background flex flex-col",
+            idChatAtivo ? "hidden md:flex" : "flex"
+          )}>
             <ListaDeConversas
               chats={chats}
               activeChatId={idChatAtivo || undefined}
@@ -152,7 +174,10 @@ export default function Home() {
             />
           </div>
 
-          <div className="flex-1 flex flex-col bg-background relative">
+          <div className={cn(
+            "flex-1 flex flex-col bg-background relative",
+            !idChatAtivo ? "hidden md:flex" : "flex"
+          )}>
             {idChatAtivo ? (
               <JanelaChat
                 idChat={idChatAtivo}
@@ -161,6 +186,7 @@ export default function Home() {
                 aoAtualizar={() => socket.emit('request_messages', { chatId: idChatAtivo })}
                 aoEnviar={enviarMensagem}
                 socket={socket}
+                aoVoltar={() => selecionarChat(null)}
               />
             ) : (
               <div className="h-full flex flex-col items-center justify-center text-muted-foreground gap-4 bg-muted/10">

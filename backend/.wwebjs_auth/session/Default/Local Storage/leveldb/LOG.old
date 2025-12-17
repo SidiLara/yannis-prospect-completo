@@ -1,3 +1,6 @@
-2025/12/16-17:00:38.949 2830 Reusing MANIFEST C:\sites\yannis-prospect\backend\.wwebjs_auth\session\Default\Local Storage\leveldb/MANIFEST-000001
-2025/12/16-17:00:38.952 2830 Recovering log #8
-2025/12/16-17:00:38.952 2830 Reusing old log C:\sites\yannis-prospect\backend\.wwebjs_auth\session\Default\Local Storage\leveldb/000008.log 
+2025/12/16-21:44:06.318 46e0 Reusing MANIFEST C:\sites\yannis-prospect-completo\backend\.wwebjs_auth\session\Default\Local Storage\leveldb/MANIFEST-000001
+2025/12/16-21:44:06.319 46e0 Recovering log #10
+2025/12/16-21:44:06.320 46e0 Reusing old log C:\sites\yannis-prospect-completo\backend\.wwebjs_auth\session\Default\Local Storage\leveldb/000010.log 
+2025/12/16-21:45:09.829 3dc0 Level-0 table #14: started
+2025/12/16-21:45:09.837 3dc0 Level-0 table #14: 16175 bytes OK
+2025/12/16-21:45:09.841 3dc0 Delete type=0 #10

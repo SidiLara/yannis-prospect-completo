@@ -1,3 +1,5 @@
+const { MessageMedia } = require('whatsapp-web.js');
+
 class QueueService {
     constructor(whatsappClient, io) {
         this.client = whatsappClient;
@@ -7,20 +9,35 @@ class QueueService {
         this.logs = [];
     }
 
-    addBatch({ numbers, message, minDelay = 10, maxDelay = 30 }) {
-        // Validate inputs
-        if (!numbers || !Array.isArray(numbers) || numbers.length === 0) return;
+    addBatch({ numbers, message, items, minDelay = 10, maxDelay = 30 }) {
+        // Support legacy (numbers + message) or new (items array)
+        let newItems = [];
+        console.log(`Queue addBatch called. Items: ${items ? items.length : 0}, Numbers: ${numbers ? numbers.length : 0}`);
 
         const batchId = Date.now().toString();
 
-        const newItems = numbers.map(number => ({
-            number: number.replace(/\D/g, ''), // Clean number
-            message: message,
-            minDelay,
-            maxDelay,
-            status: 'PENDING', // PENDING, SENT, FAILED
-            batchId
-        }));
+        if (items && Array.isArray(items) && items.length > 0) {
+            newItems = items.map(item => ({
+                number: item.number.replace(/\D/g, ''),
+                message: item.message,
+                media: item.media, // { mimetype, data, filename }
+                minDelay: item.minDelay || minDelay,
+                maxDelay: item.maxDelay || maxDelay,
+                status: 'PENDING',
+                batchId
+            }));
+        } else if (numbers && Array.isArray(numbers) && numbers.length > 0) {
+            newItems = numbers.map(number => ({
+                number: number.replace(/\D/g, ''),
+                message: message,
+                minDelay,
+                maxDelay,
+                status: 'PENDING',
+                batchId
+            }));
+        } else {
+            return;
+        }
 
         this.queue.push(...newItems);
         this.emitQueueUpdate();
@@ -51,13 +68,16 @@ class QueueService {
 
         // Send
         try {
-            // Format for whatsapp-web.js (usually number@c.us)
-            // Assuming Brazil setup (55 + 2 digits DDD + 9 + 8 digits = 13 total usually, or 12 for landlines)
-            // But wwebjs handles most formatting if we pass just numbers + '@c.us'
-
             const chatId = `${item.number}@c.us`;
 
-            await this.client.sendMessage(chatId, item.message);
+            if (item.media) {
+                // Assuming media is { mimetype, data, filename }
+                const media = new MessageMedia(item.media.mimetype, item.media.data, item.media.filename);
+                // Use the standard sendMessage with media object and caption
+                await this.client.sendMessage(chatId, media, { caption: item.message });
+            } else {
+                await this.client.sendMessage(chatId, item.message);
+            }
 
             this.log(item, 'SUCCESS');
         } catch (error) {

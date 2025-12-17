@@ -1,48 +1,64 @@
-# Estrutura do Projeto ZapManager
+# Project Structure Documentation
 
-Este documento descreve a organização das pastas e arquivos do projeto, facilitando a navegação e o entendimento para novos desenvolvedores.
+This document outlines the architecture and file structure of the **Yannis Prospect Completo** project, a WhatsApp marketing and management tool.
 
-## Visão Geral
+## Overview
 
-O projeto é dividido em `backend` (Node.js/Express) e `frontend` (Next.js 14).
+The project is a monorepo-style setup containing two main distinct parts:
+1.  **Backend**: A Node.js/Express server with Socket.IO for real-time communication and `whatsapp-web.js` for WhatsApp integration.
+2.  **Frontend**: A Next.js (React) application using Tailwind CSS and Radix UI (via shadcn/ui patterns) for the user interface.
 
-## 📂 Backend (`/backend`)
+## Directory Structure
 
-Responsável pela comunicação com o WhatsApp (via `whatsapp-web.js`), WebSocket e filas de mensagens.
+### Convenções de Código
+-   **Idioma**: Nomes de arquivos, pastas, variáveis e comentários devem ser em **Português (PT-BR)**.
+-   **Estrutura**: Componentes pequenos e focados.
 
-- **`server.js`**: Ponto de entrada. Configura o servidor Express, Socket.io e listeners globais.
-- **`/services`**:
-  - **`whatsapp.js`**: Classe `WhatsAppClient`. Gerencia a sessão do WhatsApp, métodos de envio (texto, mídia, áudio) e listeners de eventos (QR, mensagens).
-  - **`queue.js`**: `MessageQueue`. Gerencia a fila de envio de mensagens com delay (anti-ban) para campanhas em massa.
+### `backend/`
+A aplicação do servidor.
 
-## 📂 Frontend (`/frontend`)
+-   **`server.js`**: The entry point. Initializes Express, Socket.IO, and the WhatsApp client. Handles socket events (`connection`, `send_message`, `send_mass`, `request_chats`, etc.).
+-   **`services/`**:
+    -   **`whatsapp.js`**: Wraps `whatsapp-web.js`. Handles client initialization, QR code generation, authentication, message sending, and fetching chats/contacts.
+    -   **`queue.js`**: Manages the message sending queue. Handles delays, batch processing, and prevents ban risks by throttling sends. Supports media and message variations.
+-   **`package.json`**: Dependencies include `whatsapp-web.js`, `socket.io`, `express`, `qrcode-terminal`.
 
-Interface do usuário construída com Next.js, TailwindCSS e Lucide Icons.
+### `frontend/`
+The client-side application built with Next.js 13+ (App Router).
 
-- **`/src/app`**:
-  - **`page.tsx`**: Página principal. Gerencia o estado global (Socket, Chats, Logs), roteamento visual (Dashboard vs Chat) e lógica da campanha.
-  - **`layout.tsx`**: Layout base da aplicação (fontes, temas).
-  - **`globals.css`**: Estilos globais e variáveis CSS (Tailwind).
+-   **`src/app/`**:
+    -   **`page.tsx`**: The main dashboard page. It manages the global state (socket connection, current view) and orchestrates the sub-components.
+    -   **`layout.tsx`**: Root layout definition.
+    -   **`globals.css`**: Global styles and Tailwind directives.
 
-- **`/src/components`**:
-  - **`/ListaDeConversas`**: (Novo) Módulo refatorado para listagem de chats. Código limpo e modular.
-    - **`index.tsx`**: Componente principal (`ListaDeConversas`). Gerencia estado de busca e seleção.
-    - **`CabecalhoLista.tsx`**: Exibe título e botões de ação (Refresh, Selecionar).
-    - **`BarraPesquisa.tsx`**: Input de busca de conversas.
-    - **`FiltrosLista.tsx`**: Abas de filtro (Tudo/Não Lidas/Grupos).
-    - **`ItemConversa.tsx`**: Renderiza cada item da lista (Avatar, Nome, Preview, Labels).
-    - **`types.ts`**: Definições de tipos (Interfaces TypeScript).
-  
-  - **`ChatWindow.tsx`**: Janela de chat ativa. Exibe mensagens, input de envio, envio de áudio (PTT) e anexos.
-  - **`ChatList.tsx`**: (Obsoleto/Removido) Substituído por `ListaDeConversas`.
-  - **`ui/`**: Componentes de UI genéricos (shadcn/ui placeholders ou customizados).
+-   **`src/components/`**: Reusable UI components.
+    -   **`Sidebar.tsx`**: The main navigation sidebar (Dashboard / Chats / Restart).
+    -   **`CampaignForm.tsx`**: The form for configuring mass messaging campaigns (numbers, message variations, media, delays).
+    -   **`CampaignProgress.tsx`**: Displays the progress bar, percentage, and countdown timer during an active campaign.
+    -   **`ActivityLogs.tsx`**: A side panel showing real-time logs of actions (sent, failed, pending).
+    -   **`ImportModal.tsx`**: A modal dialog to select WhatsApp groups and import their participants as contacts. Supports admin exclusion.
+    -   **`ChatWindow.tsx`**: The chat interface for direct 1:1 communication.
+    -   **`ListaDeConversas/`**: Components for the chat list sidebar (search, list items).
 
-## 📂 Raiz
-- **`.gemini/`**: Artefatos e memória do assistente IA.
-- **`structure.md`**: Este arquivo de documentação.
+-   **`src/lib/`**:
+    -   **`utils.ts`**: Utility functions (e.g., `cn` for class merging).
 
----
+## Key Features
 
-### Padrões de Código
-- **Nomes em Português/Inglês**: O projeto está migrando para nomes de componentes funcionais em Português para facilitar manutenção local, mantendo variáveis e métodos técnicos em Inglês ou consistentes.
-- **Componentização**: Arquivos devem ter responsabilidade única. Se um componente crescer demais, divida-o em sub-componentes (ex: `ListaDeConversas`).
+-   **Mass Messaging**: Send messages to a list of numbers with support for:
+    -   **Message Variations**: Randomly selects from up to 3 defined messages to avoid spam detection.
+    -   **Media Attachments**: Supports sending images (up to 100MB).
+    -   **Randomized Delays**: Configurable min/max delay between messages.
+    -   **Group Import**: Import contacts directly from WhatsApp groups, with option to exclude admins.
+-   **Real-time Dashboard**:
+    -   **Live Logs**: View status of every message sent.
+    -   **Visual Progress**: Linear progress bar and countdown timer for the next message.
+-   **Chat Management**:
+    -   **Chat List**: View active conversations.
+    -   **Chat Window**: Send and receive messages directly from the dashboard.
+
+## Technology Stack
+
+-   **Runtime**: Node.js
+-   **Frontend**: Next.js, React, Tailwind CSS, Framer Motion, Lucide React, Socket.IO Client.
+-   **Backend**: Express, Socket.IO, whatsapp-web.js.

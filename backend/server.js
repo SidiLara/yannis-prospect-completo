@@ -2,7 +2,7 @@ const express = require('express');
 const http = require('http');
 const { Server } = require("socket.io");
 const cors = require('cors');
-const WhatsAppClient = require('./services/whatsapp');
+const ServicoWhatsApp = require('./services/whatsapp');
 
 const app = express();
 const server = http.createServer(app);
@@ -17,11 +17,12 @@ const io = new Server(server, {
     cors: {
         origin: "http://localhost:3000",
         methods: ["GET", "POST"]
-    }
+    },
+    maxHttpBufferSize: 100 * 1024 * 1024 // 100MB
 });
 
-// Initialize WhatsApp Client Service
-const whatsapp = new WhatsAppClient(io);
+// Initialize WhatsApp Service
+const whatsapp = new ServicoWhatsApp(io);
 
 io.on('connection', (socket) => {
     console.log('Frontend connected:', socket.id);
@@ -48,15 +49,26 @@ io.on('connection', (socket) => {
 
     // Handle Mass Send Request
     socket.on('send_mass', async (data) => {
-        // data: { numbers: string[], message: string, minDelay: number, maxDelay: number }
-        console.log('Received mass send request:', data);
-        whatsapp.queueMessages(data);
+        // data: { numbers: string[], message: string, items?: any[], minDelay: number, maxDelay: number }
+        console.log('Received mass send request:', data.items ? `Items count: ${data.items.length}` : `Numbers count: ${data.numbers?.length}`);
+
+        if (data.items) {
+            whatsapp.queue.addBatch({ items: data.items, minDelay: data.minDelay, maxDelay: data.maxDelay });
+        } else {
+            whatsapp.queueMessages(data);
+        }
     });
 
     // Handle Chat Requests
     socket.on('request_chats', async () => {
         const chats = await whatsapp.getChats();
         socket.emit('chats_list', chats);
+    });
+
+    socket.on('request_group_participants', async ({ groupId, excludeAdmins }) => {
+        console.log(`Fetching participants for group ${groupId}, excludeAdmins: ${excludeAdmins}`);
+        const participants = await whatsapp.getGroupParticipants(groupId, excludeAdmins);
+        socket.emit('group_participants_response', { groupId, participants });
     });
 
     socket.on('request_messages', async ({ chatId }) => {

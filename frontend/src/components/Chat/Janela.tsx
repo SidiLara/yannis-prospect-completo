@@ -16,7 +16,7 @@ interface JanelaChatProps {
 
 export function JanelaChat({ idChat, nomeChat, mensagens, aoAtualizar, aoEnviar, socket, aoVoltar }: JanelaChatProps) {
     return (
-        <div className="flex flex-col h-full bg-[#efeae2] dark:bg-[#0b141a] transition-colors duration-300 relative">
+        <div className="flex flex-col h-[100dvh] md:h-full bg-[#efeae2] dark:bg-[#0b141a] transition-colors duration-300 relative overflow-hidden">
             <div
                 className="absolute inset-0 z-0 pointer-events-none opacity-[0.06]"
                 style={{

@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import { cn } from "@/lib/utils";
 import { ProvedorTema } from "@/components/Layout/ProvedorTema";
+import { NotificacoesHandler } from "@/components/Layout/NotificacoesHandler";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -26,10 +27,12 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           <div className="h-screen w-full overflow-hidden">
+            <NotificacoesHandler />
             <main className="h-full w-full">
               {children}
             </main>
           </div>
+
         </ProvedorTema>
       </body>
     </html>

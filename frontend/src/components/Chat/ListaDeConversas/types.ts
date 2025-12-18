@@ -10,7 +10,7 @@ export interface Chat {
     labels?: { name: string, color?: any }[];
 }
 
-export type FilterMode = 'ALL' | 'UNREAD' | 'GROUPS';
+export type FilterMode = 'ALL' | 'UNREAD' | 'GROUPS' | string;
 
 export interface ChatListProps {
     chats: Chat[];

@@ -37,10 +37,10 @@ db.serialize(() => {
             console.error('Erro ao criar tabela agendamentos:', err.message);
         } else {
             console.log('Tabela agendamentos verificada/criada com sucesso.');
-            // Migração manual simples: tentar adicionar data_fim caso não exista
-            db.run(`ALTER TABLE agendamentos ADD COLUMN data_fim TEXT`, (err) => {
-                // Ignora erro se coluna já existir
-            });
+            // Migrações manuais
+            db.run(`ALTER TABLE agendamentos ADD COLUMN data_fim TEXT`, () => { });
+            db.run(`ALTER TABLE agendamentos ADD COLUMN status TEXT DEFAULT 'PENDENTE'`, () => { });
+            db.run(`ALTER TABLE agendamentos ADD COLUMN notificado INTEGER DEFAULT 0`, () => { });
         }
     });
 });

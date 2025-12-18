@@ -4,19 +4,20 @@ const { Server } = require("socket.io");
 const cors = require('cors');
 const ServicoWhatsApp = require('./services/whatsapp');
 const AgendamentoService = require('./services/agendamento');
+const NotificadorService = require('./services/notificador');
 
 const app = express();
 const server = http.createServer(app);
 
 // Cors configuration for frontend
 app.use(cors({
-    origin: "http://localhost:3000",
+    origin: "*", // Allow any origin (for mobile/LAN access)
     methods: ["GET", "POST"]
 }));
 
 const io = new Server(server, {
     cors: {
-        origin: "http://localhost:3000",
+        origin: "*", // Allow any origin (for mobile/LAN access)
         methods: ["GET", "POST"]
     },
     maxHttpBufferSize: 100 * 1024 * 1024 // 100MB
@@ -24,6 +25,7 @@ const io = new Server(server, {
 
 // Initialize WhatsApp Service
 const whatsapp = new ServicoWhatsApp(io);
+NotificadorService.iniciarNotificador(io);
 
 io.on('connection', (socket) => {
     console.log('Frontend connected:', socket.id);

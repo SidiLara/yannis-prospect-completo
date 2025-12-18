@@ -1,15 +1,16 @@
 const db = require('./database');
 
 class AgendamentoService {
-    static criar({ titulo, descricao, data_inicio, contato_id }) {
+    static criar({ titulo, descricao, data_inicio, data_fim, contato_id, status }) {
         return new Promise((resolve, reject) => {
-            const sql = `INSERT INTO agendamentos (titulo, descricao, data_inicio, contato_id) VALUES (?, ?, ?, ?)`;
-            db.run(sql, [titulo, descricao, data_inicio, data_fim, contato_id], function (err) {
+            const statusFinal = status || 'PENDENTE';
+            const sql = `INSERT INTO agendamentos (titulo, descricao, data_inicio, data_fim, contato_id, status) VALUES (?, ?, ?, ?, ?, ?)`;
+            db.run(sql, [titulo, descricao, data_inicio, data_fim, contato_id, statusFinal], function (err) {
                 if (err) {
                     console.error('Erro ao criar agendamento:', err.message);
                     reject(err);
                 } else {
-                    resolve({ id: this.lastID, titulo, descricao, data_inicio, data_fim, contato_id, concluido: 0 });
+                    resolve({ id: this.lastID, titulo, descricao, data_inicio, data_fim, contato_id, status: statusFinal, concluido: 0 });
                 }
             });
         });
@@ -28,6 +29,7 @@ class AgendamentoService {
                     // Converter booleanos (sqlite usa 0/1)
                     const agendamentos = rows.map(row => ({
                         ...row,
+                        status: row.status || 'PENDENTE',
                         concluido: !!row.concluido
                     }));
                     resolve(agendamentos);
@@ -45,6 +47,7 @@ class AgendamentoService {
             if (dados.descricao !== undefined) { campos.push('descricao = ?'); valores.push(dados.descricao); }
             if (dados.data_inicio !== undefined) { campos.push('data_inicio = ?'); valores.push(dados.data_inicio); }
             if (dados.data_fim !== undefined) { campos.push('data_fim = ?'); valores.push(dados.data_fim); }
+            if (dados.status !== undefined) { campos.push('status = ?'); valores.push(dados.status); }
             if (dados.concluido !== undefined) { campos.push('concluido = ?'); valores.push(dados.concluido ? 1 : 0); }
 
             if (campos.length === 0) return resolve(false);

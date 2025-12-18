@@ -64,6 +64,29 @@ class Cliente {
             // Reinicializar para permitir nova conexão
             this.cliente.initialize();
         });
+
+        // Ouvinte de novas mensagens (recebidas ou enviadas por outro dispositivo)
+        this.cliente.on('message_create', async (msg) => {
+            try {
+                // Ignora mensagens de status (e.g. "fulano entrou no grupo")
+                if (msg.isStatus) return;
+
+                const chat = await msg.getChat();
+
+                // Emite evento para o frontend com a mensagem completa
+                this.io.emit('message_received', {
+                    chatId: chat.id._serialized,
+                    message: msg
+                });
+
+                // Opcional: Emite atualização da lista de chats (menos performático, mas garante sincronia)
+                // Idealmente o frontend atualiza a lista baseado na mensagem recebida
+                // const chats = await this.cliente.getChats();
+                // this.io.emit('chats_list', chats);
+            } catch (e) {
+                console.error('Erro ao processar nova mensagem:', e);
+            }
+        });
     }
 
     inicializar() {

@@ -87,6 +87,36 @@ export function ListaAgendaDia({
                                             </p>
                                         )}
 
+                                        <div className="flex items-center gap-2 mb-3 flex-wrap">
+                                            {/* Badge de Status */}
+                                            {(() => {
+                                                const statusMap: Record<string, string> = {
+                                                    'PENDENTE': 'bg-yellow-100 text-yellow-700 border-yellow-200',
+                                                    'EFETIVADO': 'bg-green-100 text-green-700 border-green-200',
+                                                    'NAO_EFETIVADO': 'bg-red-100 text-red-700 border-red-200',
+                                                    'REAGENDADO': 'bg-purple-100 text-purple-700 border-purple-200',
+                                                    'FOLLOWUP': 'bg-blue-100 text-blue-700 border-blue-200',
+                                                    'FECHADO': 'bg-slate-100 text-slate-700 border-slate-200',
+                                                    'PERDIDO': 'bg-orange-100 text-orange-700 border-orange-200',
+                                                };
+                                                const statusLabel: Record<string, string> = {
+                                                    'PENDENTE': 'Pendente',
+                                                    'EFETIVADO': 'Efetivado',
+                                                    'NAO_EFETIVADO': 'Não Efetivado',
+                                                    'REAGENDADO': 'Reagendado',
+                                                    'FOLLOWUP': 'Follow-up',
+                                                    'FECHADO': 'Fechado',
+                                                    'PERDIDO': 'Perdido',
+                                                };
+                                                const st = evento.status || 'PENDENTE';
+                                                return (
+                                                    <span className={cn("text-[10px] uppercase font-bold px-2 py-0.5 rounded border", statusMap[st] || statusMap['PENDENTE'])}>
+                                                        {statusLabel[st] || st}
+                                                    </span>
+                                                );
+                                            })()}
+                                        </div>
+
                                         <div className="flex items-center gap-4 text-xs text-slate-400">
                                             <div className="flex items-center gap-1.5">
                                                 <Clock className="w-3.5 h-3.5" />
@@ -106,22 +136,25 @@ export function ListaAgendaDia({
                                     </div>
 
                                     {/* Linha Vermelha de Agora */}
-                                    {mostrarLinhaAgora && (
-                                        <div ref={scrollRef} className="flex items-center gap-4 my-6 opacity-80">
-                                            <span className="text-xs font-bold text-red-500 whitespace-nowrap">
-                                                {format(new Date(), 'HH:mm')}
-                                            </span>
-                                            <div className="h-px bg-red-500 flex-1 relative">
-                                                <div className="absolute -right-1 -top-1 w-2 h-2 rounded-full bg-red-500" />
+                                    {
+                                        mostrarLinhaAgora && (
+                                            <div ref={scrollRef} className="flex items-center gap-4 my-6 opacity-80">
+                                                <span className="text-xs font-bold text-red-500 whitespace-nowrap">
+                                                    {format(new Date(), 'HH:mm')}
+                                                </span>
+                                                <div className="h-px bg-red-500 flex-1 relative">
+                                                    <div className="absolute -right-1 -top-1 w-2 h-2 rounded-full bg-red-500" />
+                                                </div>
                                             </div>
-                                        </div>
-                                    )}
+                                        )
+                                    }
                                 </div>
                             );
                         })}
                     </div>
                 )}
             </div>
+
         </div>
     );
 }

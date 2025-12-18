@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { ChatListProps, FilterMode } from "./types";
 import { CabecalhoLista } from "./CabecalhoLista";
 import { BarraPesquisa } from "./BarraPesquisa";
@@ -29,17 +29,40 @@ export function ListaDeConversas({ chats, activeChatId, onSelectChat, onRefresh,
         setSelectedIds(new Set());
     };
 
+    // Extrair etiquetas únicas
+    const uniqueLabels = useMemo(() => {
+        const labelsMap = new Map<string, { name: string, color?: string }>();
+        chats.forEach(chat => {
+            if (chat.labels) {
+                chat.labels.forEach(label => {
+                    if (!labelsMap.has(label.name)) {
+                        labelsMap.set(label.name, label);
+                    }
+                });
+            }
+        });
+        return Array.from(labelsMap.values());
+    }, [chats]);
+
     const filteredChats = chats.filter(chat => {
         // 1. Text Search
         const searchLower = searchTerm.toLowerCase();
         const matchesSearch = chat.name.toLowerCase().includes(searchLower) ||
             chat.id.replace(/\D/g, '').includes(searchLower);
 
-        // 2. Tab Filter
-        const matchesFilter =
-            filterMode === 'ALL' ? true :
-                filterMode === 'UNREAD' ? chat.unreadCount > 0 :
-                    filterMode === 'GROUPS' ? chat.isGroup : true;
+        // 2. Tab Filter / Label Filter
+        let matchesFilter = true;
+
+        if (filterMode === 'ALL') {
+            matchesFilter = true;
+        } else if (filterMode === 'UNREAD') {
+            matchesFilter = chat.unreadCount > 0;
+        } else if (filterMode === 'GROUPS') {
+            matchesFilter = chat.isGroup;
+        } else {
+            // Assume que é o nome de uma Label
+            matchesFilter = chat.labels?.some(l => l.name === filterMode) || false;
+        }
 
         return matchesSearch && matchesFilter;
     });
@@ -68,6 +91,7 @@ export function ListaDeConversas({ chats, activeChatId, onSelectChat, onRefresh,
                     <FiltrosLista
                         currentMode={filterMode}
                         onModeChange={setFilterMode}
+                        labels={uniqueLabels}
                     />
                 </div>
             </div>

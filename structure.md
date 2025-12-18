@@ -58,7 +58,9 @@ The client-side application built with Next.js 13+ (App Router).
         -   **`ListaAgendaDia.tsx`**: Detailed daily timeline showing events for the selected day. Includes "Current Time" indicator.
         -   **`ModalAgendamento.tsx`**: Dialog for creating/editing appointments with client linking. Composed of:
             -   **`InfoCliente.tsx`**: Link/unlink contacts.
+            -   **`StatusAgendamento.tsx`**: Status selection with auto-rescheduling logic.
             -   **`FormularioAgendamento.tsx`**: Date/time/description inputs.
+            -   **`FooterModalAgendamento.tsx`**: Action buttons (Save, Cancel, Delete).
 
 -   **`src/hooks/`**: Custom React Hooks.
     -   **`useConexaoSocket.ts`**: Manages Socket.IO connection and QR code.

@@ -1,2 +1,3 @@
-2025/12/16-15:32:22.076 235c Creating DB C:\sites\yannis-prospect\backend\.wwebjs_auth\session\Default\shared_proto_db\metadata since it was missing.
-2025/12/16-15:32:22.083 235c Reusing MANIFEST C:\sites\yannis-prospect\backend\.wwebjs_auth\session\Default\shared_proto_db\metadata/MANIFEST-000001
+2025/12/17-15:32:25.106 5bb4 Reusing MANIFEST C:\sites\yannis-prospect-completo\backend\.wwebjs_auth\session\Default\shared_proto_db\metadata/MANIFEST-000001
+2025/12/17-15:32:25.106 5bb4 Recovering log #3
+2025/12/17-15:32:25.106 5bb4 Reusing old log C:\sites\yannis-prospect-completo\backend\.wwebjs_auth\session\Default\shared_proto_db\metadata/000003.log 

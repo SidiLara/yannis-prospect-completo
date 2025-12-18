@@ -8,6 +8,7 @@ export interface Agendamento {
     data_inicio: string; // ISO string
     data_fim?: string | null; // ISO string
     contato_id: string | null;
+    status?: 'PENDENTE' | 'EFETIVADO' | 'NAO_EFETIVADO' | 'REAGENDADO' | 'FECHADO' | 'PERDIDO' | 'FOLLOWUP';
     concluido: boolean;
     criado_em: string;
 }
@@ -25,8 +26,8 @@ export function useAgendamento() {
             setAgendamentos(prev => [...prev, novo]);
         });
 
-        socket.on('schedule_updated', (atualizado: Agendamento) => {
-            setAgendamentos(prev => prev.map(a => a.id === atualizado.id ? atualizado : a));
+        socket.on('schedule_updated', (atualizado: Partial<Agendamento> & { id: number }) => {
+            setAgendamentos(prev => prev.map(a => a.id === atualizado.id ? { ...a, ...atualizado } : a));
         });
 
         socket.on('schedule_deleted', (id: number) => {

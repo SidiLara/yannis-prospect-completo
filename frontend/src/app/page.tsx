@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Loader2, AlertCircle, Smartphone } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { socket } from "@/services/socket";
@@ -23,11 +23,74 @@ import { useGerenciadorCampanha } from "@/hooks/useGerenciadorCampanha";
 type ModoVisao = 'DASHBOARD' | 'CHATS' | 'AGENDA';
 
 export default function Home() {
-  const [modoVisao, setModoVisao] = useState<ModoVisao>('DASHBOARD');
+  const [modoVisao, setModoVisaoState] = useState<ModoVisao>('DASHBOARD');
+
+  // Wrapper para atualizar URL/Histórico ao mudar de visão
+  const setModoVisao = (novaVisao: ModoVisao) => {
+    setModoVisaoState(novaVisao);
+    // Adiciona estado ao histórico para permitir botão voltar
+    window.history.pushState({ view: novaVisao, chat: null }, '', `#${novaVisao.toLowerCase()}`);
+  };
 
   const { status, qrCode, modalReiniciarAberto, setModalReiniciarAberto, solicitarReinicio, confirmarReinicio } = useConexaoSocketComUI();
-  const { chats, idChatAtivo, selecionarChat, mensagensAtivas, enviarMensagem } = useGerenciadorChats();
+  const { chats, idChatAtivo, selecionarChat: selecionarChatOriginal, mensagensAtivas, enviarMensagem } = useGerenciadorChats();
   const campanha = useGerenciadorCampanha();
+
+  // Wrapper para selecionar chat com histórico
+  const selecionarChat = (chatId: string | null) => {
+    selecionarChatOriginal(chatId);
+    if (chatId) {
+      window.history.pushState({ view: 'CHATS', chat: chatId }, '', `#chat/${chatId}`);
+    } else {
+      // Se voltando para a lista, volta para URL base da visão
+      // window.history.pushState({ view: 'CHATS', chat: null }, '', '#chats');
+    }
+  };
+
+  // Efeito para lidar com botão Voltar (PopState) e Refresh (Hash Recovery)
+  useEffect(() => {
+    // 1. Recuperar estado pelo Hash (Refresh)
+    const hash = window.location.hash;
+    let visaoInicial: ModoVisao = 'DASHBOARD';
+    let chatInicial: string | null = null;
+
+    if (hash === '#agenda') {
+      visaoInicial = 'AGENDA';
+    } else if (hash.startsWith('#chat/')) {
+      visaoInicial = 'CHATS';
+      chatInicial = hash.replace('#chat/', '');
+    } else if (hash === '#chats') {
+      visaoInicial = 'CHATS';
+    }
+
+    // Aplica o estado recuperado
+    setModoVisaoState(visaoInicial);
+    if (chatInicial) {
+      selecionarChatOriginal(chatInicial);
+    }
+
+    // Atualiza o history atual para ter o state correto (importante para o voltar funcionar depois)
+    window.history.replaceState(
+      { view: visaoInicial, chat: chatInicial },
+      '',
+      hash || '#dashboard'
+    );
+
+    const handlePopState = (event: PopStateEvent) => {
+      const state = event.state;
+      if (state) {
+        if (state.view) setModoVisaoState(state.view);
+        if (state.chat !== undefined) selecionarChatOriginal(state.chat);
+      } else {
+        // Fallback se não tiver estado
+        setModoVisaoState('DASHBOARD');
+        selecionarChatOriginal(null);
+      }
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
 
   // Calcular porcentagem de progresso
   const porcentagem = campanha.progresso.total > 0
@@ -51,7 +114,7 @@ export default function Home() {
       </div>
 
       {modoVisao === 'DASHBOARD' && (
-        <div className="flex-1 flex overflow-hidden bg-slate-50 dark:bg-slate-950">
+        <div className="flex-1 flex overflow-hidden bg-slate-50 dark:bg-slate-950 pb-[70px] md:pb-0">
           <div className="flex-1 flex flex-col min-w-[320px] max-w-5xl mx-auto w-full">
             {/* Header */}
             <div className="h-20 px-8 flex items-center justify-between">
@@ -146,20 +209,24 @@ export default function Home() {
       )}
 
       {modoVisao === 'AGENDA' && (
-        <Calendario
-          chats={chats}
-          aoIrParaConversa={(chatId) => {
-            selecionarChat(chatId);
-            setModoVisao('CHATS');
-          }}
-        />
+        <div className="flex-1 flex flex-col overflow-hidden pb-[70px] md:pb-0">
+          <Calendario
+            chats={chats}
+            aoIrParaConversa={(chatId) => {
+              selecionarChat(chatId);
+              setModoVisao('CHATS');
+            }}
+          />
+        </div>
       )}
 
       {modoVisao === 'CHATS' && (
         <div className="flex-1 flex overflow-hidden">
           <div className={cn(
             "w-full md:w-80 border-r border-border bg-background flex flex-col",
-            idChatAtivo ? "hidden md:flex" : "flex"
+            idChatAtivo ? "hidden md:flex" : "flex",
+            // Adiciona padding bottom apenas se estiver no mobile (md:pb-0 remove no desktop)
+            "pb-[70px] md:pb-0"
           )}>
             <ListaDeConversas
               chats={chats}

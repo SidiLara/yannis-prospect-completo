@@ -1,11 +1,13 @@
 import { useState, useEffect } from 'react';
 import { useAgendamento, Agendamento } from '@/hooks/useAgendamento';
-import { X, Trash } from 'lucide-react';
-import { format, addHours, parseISO } from 'date-fns';
+import { X } from 'lucide-react';
+import { format, addHours, parseISO, isValid, isBefore } from 'date-fns';
 
 // Sub-componentes
 import { InfoCliente } from './InfoCliente';
 import { FormularioAgendamento } from './FormularioAgendamento';
+import { StatusAgendamento } from './StatusAgendamento';
+import { FooterModalAgendamento } from './FooterModalAgendamento';
 
 interface ModalAgendamentoProps {
     aberto: boolean;
@@ -26,6 +28,7 @@ export function ModalAgendamento({ aberto, aoFechar, contatoId, nomeContato, aoI
     const [horaInicio, setHoraInicio] = useState('');
     const [dataFim, setDataFim] = useState('');
     const [horaFim, setHoraFim] = useState('');
+    const [status, setStatus] = useState<NonNullable<Agendamento['status']>>('PENDENTE');
 
     useEffect(() => {
         if (aberto) {
@@ -36,6 +39,7 @@ export function ModalAgendamento({ aberto, aoFechar, contatoId, nomeContato, aoI
                 setDescricao(eventoExistente.descricao || '');
                 setDataInicio(format(start, 'yyyy-MM-dd'));
                 setHoraInicio(format(start, 'HH:mm'));
+                setStatus(eventoExistente.status || 'PENDENTE');
 
                 if (eventoExistente.data_fim) {
                     const end = parseISO(eventoExistente.data_fim);
@@ -56,6 +60,7 @@ export function ModalAgendamento({ aberto, aoFechar, contatoId, nomeContato, aoI
                 setDescricao('');
                 setDataInicio(format(now, 'yyyy-MM-dd'));
                 setHoraInicio(format(nextHour, 'HH:mm'));
+                setStatus('PENDENTE');
 
                 const end = addHours(nextHour, 1);
                 setDataFim(format(now, 'yyyy-MM-dd'));
@@ -63,6 +68,21 @@ export function ModalAgendamento({ aberto, aoFechar, contatoId, nomeContato, aoI
             }
         }
     }, [aberto, eventoExistente]);
+
+    // Garantir que Data Fim não seja menor que Data Inicio
+    useEffect(() => {
+        if (dataInicio && horaInicio && dataFim && horaFim) {
+            const inicio = new Date(`${dataInicio}T${horaInicio}`);
+            const fim = new Date(`${dataFim}T${horaFim}`);
+
+            if (isValid(inicio) && isValid(fim) && isBefore(fim, inicio)) {
+                // Se fim for menor que inicio, ajusta fim para 1h depois do inicio
+                const novoFim = addHours(inicio, 1);
+                setDataFim(format(novoFim, 'yyyy-MM-dd'));
+                setHoraFim(format(novoFim, 'HH:mm'));
+            }
+        }
+    }, [dataInicio, horaInicio, dataFim, horaFim]);
 
     const salvar = (e: React.FormEvent) => {
         e.preventDefault();
@@ -75,18 +95,46 @@ export function ModalAgendamento({ aberto, aoFechar, contatoId, nomeContato, aoI
             return;
         }
 
-        const dados = {
+        const dadosComuns = {
             titulo,
             descricao,
-            data_inicio: inicio.toISOString(),
-            data_fim: fim.toISOString(),
             contato_id: contatoId || eventoExistente?.contato_id || null
         };
 
         if (eventoExistente) {
-            atualizarAgendamento(eventoExistente.id, dados);
+            // Lógica de Reagendamento (Histórico)
+            if (status === 'REAGENDADO' && eventoExistente.status !== 'REAGENDADO') {
+                if (confirm('Ao marcar como "Reagendado", um NOVO agendamento será criado para a nova data, e o original será mantido no histórico. Deseja continuar?')) {
+                    // 1. Atualiza o original para 'REAGENDADO' (sem mudar datas)
+                    atualizarAgendamento(eventoExistente.id, { status: 'REAGENDADO' });
+
+                    // 2. Cria um novo com os dados do form
+                    criarAgendamento({
+                        ...dadosComuns,
+                        data_inicio: inicio.toISOString(),
+                        data_fim: fim.toISOString(),
+                        status: 'PENDENTE' // Novo começa como pendente
+                    });
+                } else {
+                    return; // Cancelou
+                }
+            } else {
+                // Edição Normal
+                atualizarAgendamento(eventoExistente.id, {
+                    ...dadosComuns,
+                    data_inicio: inicio.toISOString(),
+                    data_fim: fim.toISOString(),
+                    status
+                });
+            }
         } else {
-            criarAgendamento(dados);
+            // Criar Novo
+            criarAgendamento({
+                ...dadosComuns,
+                data_inicio: inicio.toISOString(),
+                data_fim: fim.toISOString(),
+                status
+            });
         }
 
         aoFechar();
@@ -115,6 +163,12 @@ export function ModalAgendamento({ aberto, aoFechar, contatoId, nomeContato, aoI
                             aoIrParaConversa={aoIrParaConversa}
                         />
 
+                        <StatusAgendamento
+                            status={status}
+                            setStatus={setStatus}
+                            eventoExistente={eventoExistente}
+                        />
+
                         <FormularioAgendamento
                             titulo={titulo} setTitulo={setTitulo}
                             descricao={descricao} setDescricao={setDescricao}
@@ -127,42 +181,12 @@ export function ModalAgendamento({ aberto, aoFechar, contatoId, nomeContato, aoI
                     </form>
                 </div>
 
-                <div className="p-6 border-t border-border bg-slate-50 dark:bg-slate-800/50 flex justify-between items-center translate-y-0">
-                    <div>
-                        {eventoExistente && (
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    if (confirm('Tem certeza que deseja excluir esse agendamento?')) {
-                                        deletarAgendamento(eventoExistente.id);
-                                        aoFechar();
-                                    }
-                                }}
-                                className="group p-2.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-all"
-                                title="Excluir Agendamento"
-                            >
-                                <Trash className="w-5 h-5 group-hover:scale-110 transition-transform" />
-                            </button>
-                        )}
-                    </div>
-
-                    <div className="flex gap-3">
-                        <button
-                            type="button"
-                            onClick={aoFechar}
-                            className="px-5 py-2.5 text-slate-600 hover:bg-white hover:shadow-sm border border-transparent hover:border-slate-200 rounded-xl font-medium transition-all"
-                        >
-                            Cancelar
-                        </button>
-                        <button
-                            type="submit"
-                            form="form-agendamento"
-                            className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-medium shadow-md shadow-blue-600/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
-                        >
-                            Salvar Agendamento
-                        </button>
-                    </div>
-                </div>
+                <FooterModalAgendamento
+                    eventoExistente={eventoExistente}
+                    aoFechar={aoFechar}
+                    aoDeletar={deletarAgendamento}
+                    formId="form-agendamento"
+                />
             </div>
         </div>
     );
